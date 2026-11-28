@@ -46,7 +46,7 @@
  *        c. neither → contribute nothing (English is already the default
  *           behavior; an English directive would only add prompt noise).
  *
- * SETTINGS (dsh >= 0.2.3-alpha.1): the row Config IS the only settings surface.
+ * SETTINGS (dsh >= 0.2.3-alpha.3): the row Config IS the only settings surface.
  * The profile patch stores values under the row id `agent-lang`; fields
  * arrive as Volatile refs and are read through `valueOf` at every assembly.
  * The built-in locale preference is read from `settings.describe()`. The
@@ -77,8 +77,8 @@ const CONTEXT_NAME = 'agent-lang:ui-language'
 
 /**
  * Slot after the centrally allocated CONTEXT_ORDERS entries (SANDBOX_POLICY
- * 110, APPROVAL_POLICY 115, SUBAGENT_DELEGATION 120; dsh 0.2.3-alpha.2
- * removed TEAM_IDENTITY 125 and added PLUGIN_CLIS 220): the language fact
+ * 110, APPROVAL_POLICY 115, SUBAGENT_DELEGATION 120; dsh 0.2.3-alpha.3
+ * still has no TEAM_IDENTITY 125 and includes PLUGIN_CLIS 220): the language fact
  * reads as a runtime policy like its neighbors. See
  * dsh-system-prompt's CONTEXT_ORDERS table; pick a different free number if
  * that table grows past 130.
@@ -111,7 +111,7 @@ try {
 }
 
 /**
- * Row Config = the settings surface on dsh >= 0.2.3-alpha.1. The profile patch
+ * Row Config = the settings surface on dsh >= 0.2.3-alpha.3. The profile patch
  * stores the values under the row id `agent-lang`; every editable field is
  * declared volatile so a write lands without remounting the plugin.
  * Absent (undefined) when schemastery is unresolvable: cordis then passes the
@@ -144,7 +144,7 @@ export const Config = Schema === null ? undefined : Schema.object({
 
 /**
  * Read one Config value: Config fields arrive as Volatile refs on dsh >=
- * 0.2.3-alpha.1; a Config=undefined row or a test fixture may pass a plain value.
+ * 0.2.3-alpha.3; a Config=undefined row or a test fixture may pass a plain value.
  * @param {unknown} value - a resolved Config field.
  * @returns {unknown} the current plain value.
  */
@@ -443,7 +443,7 @@ function readersOf(config) {
  * (the bundle-patch row) the context entry is GLOBAL: every unsealed agent
  * preset in the process merges it into its per-request assembly.
  * @param {import('@deepseek-ai/cordis').Context} ctx - mounting context.
- * @param {object} [config] - resolved row Config (volatile refs on dsh >= 0.2.3-alpha.1).
+ * @param {object} [config] - resolved row Config (volatile refs on dsh >= 0.2.3-alpha.3).
  */
 export function apply(ctx, config) {
   const log = ctx && ctx.logger && typeof ctx.logger.info === 'function'

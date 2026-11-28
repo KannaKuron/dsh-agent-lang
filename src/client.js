@@ -1053,7 +1053,7 @@ window.__ModuleLoader__.load({
 		/**
 		 * Required client services. `locale` supplies the dictionaries, `slots`
 		 * the bundle-config seat, and `configForms` the current settings surface
-		 * (always present on dsh >= 0.2.3-alpha.1).
+		 * (always present on dsh >= 0.2.3-alpha.3).
 		 */
 		exports.inject = ["locale", "slots", "configForms"];
 
