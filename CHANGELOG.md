@@ -3,6 +3,16 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交;事故复盘、复现与真机验证记录也记在这里。
 
+## v0.15.0 — 2026-11-28
+
+**类型**:chore(适配 dsh 0.2.3-alpha.2;无功能代码改动)
+
+- **兼容面抬升**:`engines.dsh` 与 `peerDependencies["@deepseek-ai/dsh"]` 同步改为 `>=0.2.3-alpha.1`(仍 optional、无上界);旧宿主留在 v0.14.0。
+- **CONTEXT_ORDERS 变化**:alpha.2 删除 `TEAM_IDENTITY: 125`、新增 `PLUGIN_CLIS: 220`;本插件 order 130 仍空闲,位于 `SUBAGENT_DELEGATION 120` 之后、`HARNESS_SOURCE 200` 之前。
+- **契约复核**:`systemPrompt.context` 签名、单座位 `plugins.bundle.config`、`configForms.get('agent-lang')` / `get('locale')` 与 21 门词典均无变化;无功能改动。
+- **验证**:`npm test` 47/47;隔离实例 dsh 0.2.3-alpha.2 真机加载、界面语言上报与设置卡正常;0 pageerror。
+- **分支纪律**:只提交 `alpha适配`,不合并 main、不发 npm。
+
 ## v0.14.0 — 2026-11-12
 
 **类型**:chore(复核 dsh 0.2.2-rc.2,无代码改动)

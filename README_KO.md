@@ -34,7 +34,7 @@ DSH의 도구 호출에는 필수 `description` 인자가 있으며, 그대로 U
 dsh plugin --profile web add dsh-agent-lang
 ```
 
-순수 JS, 빌드 없음, 설치 의존성 없음(schemastery는 peer로 profile 공유 해석). **dsh >= 0.2.2-rc.1**이 필요합니다(이전 버전은 v0.12.1에 머무르세요). 설치 후 DSH를 재시작하세요.
+순수 JS, 빌드 없음, 설치 의존성 없음(schemastery는 peer로 profile 공유 해석). **dsh >= 0.2.3-alpha.1**이 필요합니다(이전 버전은 v0.14.0에 머무르세요). 설치 후 DSH를 재시작하세요.
 
 ## 검증
 

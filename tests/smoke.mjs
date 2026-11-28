@@ -587,13 +587,13 @@ test('package manifest: client entry + dsh.client declaration', () => {
   assert.ok(!pkg.dependencies, 'runtime deps are peers resolved through the profile, not installed')
 })
 
-test('package manifest: declares the 0.2.2-rc.1 compatibility floor', () => {
+test('package manifest: declares the 0.2.3-alpha.1 compatibility floor', () => {
   // packages/boot/app-boot/src/plugin-compatibility.ts reads an own
   // `engines.dsh` range ALONE (peerDependencies are ignored when it exists),
   // with prereleases participating; a mismatch silently removes the plugin
   // (bundle layer skipped, row disabled). The peer stays in lockstep as the
   // install-time statement, and this test pins both:
-  //   floor `>=0.2.2-rc.1` = the one host line this build supports: the row
+  //   floor `>=0.2.3-alpha.1` = the one host line this build supports: the row
   //                      Config is the only settings surface and configForms is
   //                      the only client settings face;
   //   NO ceiling. The family rule is that an upgrading user must not lose the
@@ -601,8 +601,8 @@ test('package manifest: declares the 0.2.2-rc.1 compatibility floor', () => {
   //   future line breaks a contract, the adapting release tightens this range
   //   together with the code fix.
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh'], '>=0.2.2-rc.1')
-  assert.match(pkg.engines.dsh, /^>=0\.2\.2-rc\.1$/, 'peer floor and engines.dsh must tell one compatibility story')
+  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh'], '>=0.2.3-alpha.1')
+  assert.match(pkg.engines.dsh, /^>=0\.2\.3-alpha\.1$/, 'peer floor and engines.dsh must tell one compatibility story')
   // OPTIONAL, and it has to stay optional: a package manager with
   // autoInstallPeers (pnpm's default) would try to RESOLVE the peer range
   // against the registry. Every published @deepseek-ai/dsh version is a
