@@ -34,7 +34,7 @@ DSH のツール呼び出しには必須の `description` 引数があり、そ�
 dsh plugin --profile web add dsh-agent-lang
 ```
 
-ピュア JS、ビルドなし、インストール依存なし(schemastery は peer として profile 経由で解決)。**dsh >= 0.2.3-alpha.3** が必要です(旧版は v0.14.0 に留めてください)。インストール後、DSH を再起動してください。
+ピュア JS、ビルドなし、インストール依存なし(schemastery は peer として profile 経由で解決)。**dsh >= 0.2.3-alpha.4** が必要です(旧版は v0.16.0 に留めてください)。インストール後、DSH を再起動してください。
 
 ## 検証
 
