@@ -13,7 +13,7 @@
 - **0.3.0-rc.1 破坏面评估**:前端包重写(ui-slots / ui-primitives / ui-dockkit 改插件包、React 19、插槽 DOM 层级)、Cordis 4.2.0、system-prompt 重构(AssembleContext 增 session、Section replacement/admission)均不影响本插件——客户端半是手写 ModuleLoader bundle 且只 `require` 基线 `react`,宿主半只用 `systemPrompt.context` 与 `settings.describe()`。
 - **文档**:README / README_EN / README_JA / README_KO、AGENTS 与源码注释同步双宿主基线;冒烟测试版本门断言改为 `>=0.2.2-rc.1` 并锁定 `engines.node === '>=24.9.0'`。
 - **验证**:`npm test` 47/47;隔离实例 dsh 0.2.2-rc.5 与 0.3.0-rc.1 各装 tarball 真机加载(DSH_HOME 各自隔离、端口 49401/49402),插件页均显示 v0.18.0,设置卡两节展开、`全部关闭` / `全部跟随界面` 点击后 profile 用户层写入 `mode` / `thinkMode` / `outMode`,两版均 0 pageerror、0 console error。词典通道另做双语实测:中文界面卡片文案来自 `zh` 词典;把 locale 行偏好切到 `en` 重启后,同一卡片渲染英文词典文案(`Language Control` / `Language channels` / `Turn all off`),交互与写入仍正常——证明 `t` 座位按 locale revision 重新派生。
-- **分支纪律**:只提交 `alpha适配`,不合并 main、不发 npm。
+- **发布**:v0.18.0 由 `alpha适配` 合并回 `main` 后随 GitHub Release 发布到 npm。
 
 ## v0.17.0 — 2026-12-07
 
