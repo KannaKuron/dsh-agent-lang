@@ -587,22 +587,28 @@ test('package manifest: client entry + dsh.client declaration', () => {
   assert.ok(!pkg.dependencies, 'runtime deps are peers resolved through the profile, not installed')
 })
 
-test('package manifest: declares the 0.2.3-alpha.4 compatibility floor', () => {
+test('package manifest: declares the 0.2.2-rc.1 compatibility floor', () => {
   // packages/boot/app-boot/src/plugin-compatibility.ts reads an own
   // `engines.dsh` range ALONE (peerDependencies are ignored when it exists),
   // with prereleases participating; a mismatch silently removes the plugin
   // (bundle layer skipped, row disabled). The peer stays in lockstep as the
   // install-time statement, and this test pins both:
-  //   floor `>=0.2.3-alpha.4` = the one host line this build supports: the row
-  //                      Config is the only settings surface and configForms is
-  //                      the only client settings face;
+  //   floor `>=0.2.2-rc.1` = the oldest host line this build supports; the same
+  //                      code is verified on 0.2.2-rc.5 (0.2.2 line) and
+  //                      0.3.0-rc.1 (0.3.0 line) because every surface it uses
+  //                      is present and identical in both (row Config +
+  //                      configForms; see AGENTS.md invariants 4 and 13);
   //   NO ceiling. The family rule is that an upgrading user must not lose the
   //   plugin to a version the gate merely guesses is incompatible; when a
   //   future line breaks a contract, the adapting release tightens this range
   //   together with the code fix.
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh'], '>=0.2.3-alpha.4')
-  assert.match(pkg.engines.dsh, /^>=0\.2\.3-alpha\.4$/, 'peer floor and engines.dsh must tell one compatibility story')
+  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh'], '>=0.2.2-rc.1')
+  assert.match(pkg.engines.dsh, /^>=0\.2\.2-rc\.1$/, 'peer floor and engines.dsh must tell one compatibility story')
+  // The Node floor intentionally stays at the 0.2.2 line's own floor
+  // (>=24.9.0): the 0.3.0 host raises it to ^24.22.3 || >=26.13.1 itself, so a
+  // higher plugin floor would only shut the plugin out of 0.2.2-rc.5 hosts.
+  assert.equal(pkg.engines.node, '>=24.9.0')
   // OPTIONAL, and it has to stay optional: a package manager with
   // autoInstallPeers (pnpm's default) would try to RESOLVE the peer range
   // against the registry. Every published @deepseek-ai/dsh version is a

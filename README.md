@@ -30,7 +30,7 @@ dsh 的 `bash` / `pwsh` 工具 schema 带有「Provide `description` before `com
 - **官方管「顺序」**:引导模型先发 description,准备阶段的调用卡片就有标题可渲染;
 - **本插件管「语言」**:同一条 runtime-context 指示决定这些描述(含准备阶段标题)用什么语言书写。
 
-官方 schema 里的英文示例措辞不变,「界面中文、描述英文」的落差依旧由本插件的描述通道补齐。通道是全局的,按工具调用的 `description` 参数生效,与工具清单增减无关。已对 dsh 0.2.3-alpha.4 复核:`systemPrompt.context` 签名零变化;`CONTEXT_ORDERS` 仍无 `TEAM_IDENTITY 125`、含 `PLUGIN_CLIS 220`,本插件 order 130 仍位于 `SUBAGENT_DELEGATION 120` 之后、`HARNESS_SOURCE 200` 之前。
+官方 schema 里的英文示例措辞不变,「界面中文、描述英文」的落差依旧由本插件的描述通道补齐。通道是全局的,按工具调用的 `description` 参数生效,与工具清单增减无关。已对 dsh 0.2.2-rc.5 与 0.3.0-rc.1 复核:`systemPrompt.context` 签名零变化;两条宿主线的 `CONTEXT_ORDERS` 都没有 `TEAM_IDENTITY 125`(0.3.0-rc.1 另含 `PLUGIN_CLIS 220`),本插件 order 130 在两者中都空闲,位于 `SUBAGENT_DELEGATION 120` 之后、`HARNESS_SOURCE 200` 之前。
 
 ## 工作原理
 
@@ -82,14 +82,15 @@ pnpm add <tarball 路径>          # package.json 的 dsh.bundle.patch 声明会
 
 ## 版本兼容
 
-**仅支持 dsh >= 0.2.3-alpha.4**(v0.17.0 起单代基线;旧版 dsh 请留在 v0.16.0):
+**支持 dsh >= 0.2.2-rc.1**:同一份代码同时服务 0.2.2 线(真机验证 0.2.2-rc.5)与 0.3.0 线(真机验证 0.3.0-rc.1):
 
-- 设置面只有一条通道:行 `Config`(row id `agent-lang`)+ 客户端 `configForms`。0.2.2 起已没有 `settings.register(ns, schema)` / `settingsScope` / `settings.get(ns)`,本插件不再保留旧时代探测。
+- 设置面只有一条通道:行 `Config`(row id `agent-lang`)+ 客户端 `configForms`。0.2.2 起已没有 `settings.register(ns, schema)` / `settingsScope` / `settings.get(ns)`;两条宿主线的 `config-form.ts` 零 diff,本插件不需要版本探测分支。
 - `Config` 每个字段都声明 `.volatile()`;浏览器半只写 `uiLocale`,设置卡写 `mode` / `forceLocale` / `thinkMode` / `outMode` / `subagents`。`.volatile()` 需要 schemastery 3.19.0,peer/dev 下限均为 `^3.19.0`。
-- `systemPrompt.context()` 契约未变,`PromptContext` 仍是 `{ name, order, text, interpolate }`,order 130 位于 `SUBAGENT_DELEGATION 120` 之后、`HARNESS_SOURCE 200` 之前(alpha.4 仍无 `TEAM_IDENTITY 125`、含 `PLUGIN_CLIS 220`);注入文本经 BCP47 校验并设 `interpolate: false`,不存在 `{{...}}` 插值风险。
+- `systemPrompt.context()` 契约未变(rc.5 与 rc.1 的 `PromptContext` 同为 `{ name, order, text, interpolate, required }`),order 130 位于 `SUBAGENT_DELEGATION 120` 之后、`HARNESS_SOURCE 200` 之前;注入文本经 BCP47 校验并设 `interpolate: false`,不存在 `{{...}}` 插值风险。
 - 卡片 chrome 直接使用官方设计令牌(radius / focus ring),不再带旧字面量回退;页面卡本身无折叠头(卡内小节仍用文本 `▸` 折叠),词典仍为 21 门。
-- 兼容门禁由 `engines.dsh >=0.2.3-alpha.4` 单独决定(`app-boot` 在存在 `engines.dsh` 时忽略 peer);`peerDependencies["@deepseek-ai/dsh"]` 同步声明并标 optional,避免包管理器把只有预发布版本的宿主拉进安装,同时**不设上界**。
-- **0.2.3-alpha.4 复核**:官方 `CONTEXT_ORDERS` 仍无 `TEAM_IDENTITY`、含 `PLUGIN_CLIS: 220`,order 130 仍空闲;`systemPrompt.context`、`configForms`、单座位设置卡与 21 门词典无变化;`npm test` 47/47。
+- 0.3.0-rc.1 的前端包重写(ui-slots / ui-primitives / ui-dockkit 改由插件包提供、React 19、插槽 DOM 层级变化)不影响本插件:客户端半是手写 ModuleLoader bundle,只 `require` 基线模块 `react`;`dsh.client.inject` 的三个包名在两条线都合法。
+- 兼容门禁由 `engines.dsh >=0.2.2-rc.1` 单独决定(`app-boot` 在存在 `engines.dsh` 时忽略 peer);`peerDependencies["@deepseek-ai/dsh"]` 同步声明并标 optional,避免包管理器把只有预发布版本的宿主拉进安装,同时**不设上界**。`engines.node` 保持 `>=24.9.0`(0.2.2-rc.5 宿主自身的 Node 下限;0.3.0-rc.1 要求 `^24.22.3 || >=26.13.1`,由宿主进程把关,插件不额外抬门槛)。
+- **双宿主复核(2026-12-13)**:逐项核对 0.2.2-rc.5 的 `locale.register` / `getSnapshot` / `locale/change`、`plugins.bundle.config` keyed 单座位、`parseDshClient` 与 `window.__ModuleLoader__.load` 形态、`settings.describe`、`agent/created` / `agent/disposed`,以及 0.3.0-rc.1 的对应接口;两版隔离实例均 0 pageerror,插件页显示 v0.18.0,设置卡渲染、界面语言上报与词典通道正常;`npm test` 47/47。
 
 ## 已知边界
 

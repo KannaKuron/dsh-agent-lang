@@ -3,6 +3,18 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交;事故复盘、复现与真机验证记录也记在这里。
 
+## v0.18.0 — 2026-12-13
+
+**类型**:chore(适配 dsh 0.2.2-rc.5 与 0.3.0-rc.1 双宿主线;无功能代码改动)
+
+- **双宿主兼容面**:`engines.dsh` 与 `peerDependencies["@deepseek-ai/dsh"]` 同步改为 `>=0.2.2-rc.1`(仍 optional、无上界),同一份构建同时放行 0.2.2 线(0.2.2-rc.5)与 0.3.0 线(0.3.0-rc.1);`engines.node` 保持 `>=24.9.0`(0.2.2-rc.5 宿主的下限;0.3.0-rc.1 自己要求 `^24.22.3 || >=26.13.1`,`engines.dsh` 门禁不读 node,不要替宿主抬高门槛)。
+- **契约复核(双线逐项)**:`systemPrompt.context` / `PromptContext.interpolate` / `required`、`ctx.locale.register` 双载与 `getSnapshot` / `locale/change`、`plugins.bundle.config` keyed 单座位、`configForms.get('agent-lang')` / `get('locale')`、`settings.describe()`、`parseDshClient` 与 `window.__ModuleLoader__.load({id, factory})`、`agent/created` / `agent/disposed` 在 0.2.2-rc.5 与 0.3.0-rc.1 上都存在且语义一致(rc.5→rc.1 的 `config-form.ts` 零 diff,locale 客户端 6 行 diff 不触及本插件使用的接口),**因此按纪律不新增版本探测分支**(能一份实现就别写两份)。
+- **CONTEXT_ORDERS**:rc.5 无 `TEAM_IDENTITY 125`、无 `PLUGIN_CLIS`;rc.1 仍无 `TEAM_IDENTITY 125`、新增 `PLUGIN_CLIS: 220`;order 130 在两条线都空闲。
+- **0.3.0-rc.1 破坏面评估**:前端包重写(ui-slots / ui-primitives / ui-dockkit 改插件包、React 19、插槽 DOM 层级)、Cordis 4.2.0、system-prompt 重构(AssembleContext 增 session、Section replacement/admission)均不影响本插件——客户端半是手写 ModuleLoader bundle 且只 `require` 基线 `react`,宿主半只用 `systemPrompt.context` 与 `settings.describe()`。
+- **文档**:README / README_EN / README_JA / README_KO、AGENTS 与源码注释同步双宿主基线;冒烟测试版本门断言改为 `>=0.2.2-rc.1` 并锁定 `engines.node === '>=24.9.0'`。
+- **验证**:`npm test` 47/47;隔离实例 dsh 0.2.2-rc.5 与 0.3.0-rc.1 各装 tarball 真机加载(DSH_HOME 各自隔离、端口 49401/49402),插件页均显示 v0.18.0,设置卡两节展开、`全部关闭` / `全部跟随界面` 点击后 profile 用户层写入 `mode` / `thinkMode` / `outMode`,两版均 0 pageerror、0 console error。词典通道另做双语实测:中文界面卡片文案来自 `zh` 词典;把 locale 行偏好切到 `en` 重启后,同一卡片渲染英文词典文案(`Language Control` / `Language channels` / `Turn all off`),交互与写入仍正常——证明 `t` 座位按 locale revision 重新派生。
+- **分支纪律**:只提交 `alpha适配`,不合并 main、不发 npm。
+
 ## v0.17.0 — 2026-12-07
 
 **类型**:chore(适配 dsh 0.2.3-alpha.4;无功能代码改动)

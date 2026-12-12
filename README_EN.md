@@ -47,14 +47,15 @@ Plain JS, no build step, no installed dependencies (schemastery is a peer resolv
 
 ## Version compatibility
 
-**Supports dsh >= 0.2.3-alpha.4 only** (single-generation baseline since v0.17.0; stay on v0.16.0 for older hosts):
+**Supports dsh >= 0.2.2-rc.1**: one codebase serves both the 0.2.2 line (verified on 0.2.2-rc.5) and the 0.3.0 line (verified on 0.3.0-rc.1):
 
-- There is one settings surface: the row `Config` (row id `agent-lang`) plus the client `configForms`. Since dsh 0.2.2 there is no `settings.register(ns, schema)`, `settingsScope`, or `settings.get(ns)`, so no legacy probe remains.
+- There is one settings surface: the row `Config` (row id `agent-lang`) plus the client `configForms`. Since dsh 0.2.2 there is no `settings.register(ns, schema)`, `settingsScope`, or `settings.get(ns)`; `config-form.ts` is diff-free between the two host lines, so no version-probe branch is needed.
 - Every `Config` field declares `.volatile()`; the browser half writes only `uiLocale`, while the card writes `mode` / `forceLocale` / `thinkMode` / `outMode` / `subagents`. `.volatile()` requires schemastery 3.19.0, so both peer and dev floors are `^3.19.0`.
-- The `systemPrompt.context()` contract is unchanged: `PromptContext` is still `{ name, order, text, interpolate }`, and order 130 sits between `SUBAGENT_DELEGATION 120` and `HARNESS_SOURCE 200` (alpha.4 still has no `TEAM_IDENTITY 125` and keeps `PLUGIN_CLIS 220`). The injected text is BCP47-validated and sets `interpolate: false`, so `{{...}}` interpolation cannot apply.
+- The `systemPrompt.context()` contract is unchanged (`PromptContext` is `{ name, order, text, interpolate, required }` on both lines), and order 130 sits between `SUBAGENT_DELEGATION 120` and `HARNESS_SOURCE 200`. The injected text is BCP47-validated and sets `interpolate: false`, so `{{...}}` interpolation cannot apply.
 - Card chrome uses the official design tokens (radius / focus ring) directly, with no old-literal fallbacks; the page card itself has no collapsible header (its sections still fold with a text `▸`). All 21 dictionaries still ship.
-- The compatibility gate is decided solely by `engines.dsh >=0.2.3-alpha.4` (`app-boot` ignores peers when `engines.dsh` exists); `peerDependencies["@deepseek-ai/dsh"]` mirrors it and stays optional so package managers never auto-install a prerelease-only host. No ceiling.
-- **Checked against 0.2.3-alpha.4**: `CONTEXT_ORDERS` still has no `TEAM_IDENTITY` and keeps `PLUGIN_CLIS: 220`, leaving order 130 free; the `systemPrompt.context` and `configForms` contracts, the single settings seat, and all 21 dictionaries are unchanged; `npm test` is 47/47.
+- The 0.3.0-rc.1 front-end package rewrite (ui-slots / ui-primitives / ui-dockkit now shipped as plugin packages, React 19, slot DOM-hierarchy changes) does not affect this plugin: the client half is a hand-written ModuleLoader bundle that only requires the baseline `react` module, and all three `dsh.client.inject` package names are valid on both lines.
+- The compatibility gate is decided solely by `engines.dsh >=0.2.2-rc.1` (`app-boot` ignores peers when `engines.dsh` exists); `peerDependencies["@deepseek-ai/dsh"]` mirrors it and stays optional so package managers never auto-install a prerelease-only host. No ceiling. `engines.node` stays `>=24.9.0` (the 0.2.2-rc.5 host's own Node floor; the 0.3.0-rc.1 host enforces `^24.22.3 || >=26.13.1` itself, so the plugin does not raise the bar).
+- **Dual-host check (2026-12-13)**: both host lines were inspected for the `locale.register` / `getSnapshot` / `locale/change` pair, the keyed `plugins.bundle.config` seat, `parseDshClient` and `window.__ModuleLoader__.load`, `settings.describe`, and `agent/created` / `agent/disposed`; neither line has `TEAM_IDENTITY 125` (0.3.0-rc.1 adds `PLUGIN_CLIS 220`), so order 130 is free on both. Both isolated instances load with 0 pageerror, show v0.18.0 on the Plugins page, render the settings card, and report the UI locale; `npm test` is 47/47.
 
 ## Relation to dsh's description-first tool wording (complementary, zero conflict)
 
@@ -63,7 +64,7 @@ The `bash` / `pwsh` tool schemas carry the "Provide `description` before `comman
 - **the host owns the order**: nudging the model to send the description first, so the preparing-phase card has a title to render;
 - **this plugin owns the language**: the same runtime-context directive decides which language those descriptions (preparing-phase titles included) are written in.
 
-The official English example wording in the schemas is unchanged, so the "Chinese UI, English descriptions" gap is still this plugin's description channel to close. The channel is global and keys off the call's `description` argument, independent of tool-list churn. Re-verified against dsh 0.2.3-alpha.4: the `systemPrompt.context` signature is unchanged; `CONTEXT_ORDERS` still has no `TEAM_IDENTITY 125` and includes `PLUGIN_CLIS 220`, so order 130 sits between `SUBAGENT_DELEGATION 120` and `HARNESS_SOURCE 200`.
+The official English example wording in the schemas is unchanged, so the "Chinese UI, English descriptions" gap is still this plugin's description channel to close. The channel is global and keys off the call's `description` argument, independent of tool-list churn. Re-verified against dsh 0.2.2-rc.5 and 0.3.0-rc.1: the `systemPrompt.context` signature is unchanged; neither line has `TEAM_IDENTITY 125` (0.3.0-rc.1 includes `PLUGIN_CLIS 220`), so order 130 sits between `SUBAGENT_DELEGATION 120` and `HARNESS_SOURCE 200`.
 
 ## Known limits
 
