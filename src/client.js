@@ -16,9 +16,8 @@
  *      foldable sections (kept local so the card needs no extra primitives
  *      dependency), both collapsed by default.
  *
- * SLOT REGISTRATION CONTRACT (verified against dsh-better-workspace 0.6.0,
- * live 2026-08-31): arbitrary objects do NOT reach the component through
- * top-level registration options — only the protocol fields do (`locale`
+ * SLOT REGISTRATION CONTRACT: arbitrary objects do NOT reach the component
+ * through top-level registration options — only the protocol fields do (`locale`
  * binds the `t` seat, `store` binds a store seat, and an `inject` FACTORY's
  * returned members become props: plain members by their own name, a `hooks`
  * sub-object's members as useXxx hooks). This bundle passes the bound
@@ -726,9 +725,8 @@ window.__ModuleLoader__.load({
 			".dl-input:focus-visible{" + FOCUS_RING + ";outline-offset:1px}",
 			".dl-hint{margin:0;font-size:12px;line-height:1.6;color:var(--dsw-alias-label-tertiary)}",
 			".dl-error{margin:0;font-size:12px;color:var(--dsw-alias-status-danger, #e5484d)}",
-			// Foldable sections (the settings-card rework): HAND-DRAWN on purpose,
-			// so the card keeps its single `react` require and needs no extra
-			// primitives dependency.
+			// Foldable sections are hand-drawn so the card keeps its single
+			// `react` require and needs no extra primitives dependency.
 			".dl-fold{border:1px solid var(--dsw-alias-border-l2);border-radius:" + RADIUS_SM + ";padding:4px 12px 12px;background:var(--dsw-alias-bg-layer-1)}",
 			".dl-fold .dl-stack{padding-top:10px}",
 			".dl-foldHead{display:flex;align-items:center;gap:8px;width:100%;appearance:none;background:none;border:0;padding:6px 0;font:inherit;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-secondary);cursor:pointer;text-align:left}",
@@ -793,10 +791,10 @@ window.__ModuleLoader__.load({
 			var bumpTick = tickState[1];
 			void tick;
 
-			// The settings-card rework: the body is FOLDABLE SECTIONS, all
-			// collapsed by default — the user scans two labelled header rows and
-			// expands the one theme they recognise. State must sit before the
-			// early return (hooks order): snap.status can bail below.
+			// The body is foldable sections, all collapsed by default — the user
+			// scans two labelled header rows and expands the one they need. State
+			// must sit before the early return (hooks order): snap.status can bail
+			// below.
 			var foldsState = useState({});
 			var folds = foldsState[0];
 			var setFolds = foldsState[1];
@@ -889,15 +887,9 @@ window.__ModuleLoader__.load({
 				{ id: "off", label: t("mode.off") },
 			];
 
-			// One FOLDABLE section, HAND-DRAWN (the dsh-gitbash-shell v0.38.4
-			// pattern). The official disclosure component was tried first over
-			// there and never rendered on the real machine: the ui-primitives
-			// module shape a plugin's restricted require returns does not expose
-			// it (the icon lookup comes back null), so every section silently
-			// degraded to a static title+stack pile. Self-drawing costs one
-			// button + one conditional: the header row is visible at all times,
-			// the body only while open, and every section stays collapsed by
-			// default.
+			// One foldable section, hand-drawn: one button and one conditional.
+			// The header row is always visible, the body only while open, and
+			// every section starts collapsed.
 			function fold(titleKey) {
 				var body = [];
 				for (var i = 1; i < arguments.length; i++) body.push(arguments[i]);
@@ -972,20 +964,17 @@ window.__ModuleLoader__.load({
 			// the title itself, so the card is a flat section, not a collapsible
 			// list row.
 
-			// Audience (v0.8.0): teammates / subagents carry the same directive
-			// by default. An absent field means "never touched" ⇒ true; only an
-			// explicit false (or the string a hand-edited patch may carry) turns
-			// it off, mirroring the host half's subagentsEnabled().
+			// Audience: teammates / subagents carry the same directive by default.
+			// An absent field means "never touched" ⇒ true; only an explicit false
+			// (or the string a hand-edited patch may carry) turns it off, mirroring
+			// the host half's subagentsEnabled().
 			var subOn = !(value.subagents === false || value.subagents === "false");
 
-			// The body groups into TWO folds (four switches total — no more
-			// sections than the content earns), both COLLAPSED by default:
-			// "sec.channels" holds the detection status, the one-click shortcuts
-			// and the three channel blocks; the audience switch folds under its
-			// existing "sub.title". The write-error line and the card-wide hint
-			// stay OUTSIDE the folds so they remain visible while everything is
-			// collapsed. Field names, write channels and defaults are untouched —
-			// this is a pure layout change.
+			// Two folds, both collapsed by default: "sec.channels" holds the
+			// detection status, the one-click shortcuts and the three channel
+			// blocks; "sub.title" holds the audience switch. The write-error line
+			// and the card-wide hint stay outside the folds so they remain visible
+			// while everything is collapsed.
 			var bodyContent = E("div", { className: "dl-body" },
 					fold("sec.channels",
 						E("div", { className: "dl-seg" },
@@ -1052,9 +1041,7 @@ window.__ModuleLoader__.load({
 
 		/**
 		 * Required client services. `locale` supplies the dictionaries, `slots`
-		 * the bundle-config seat, and `configForms` the current settings surface
-		 * (present and identical on both supported host lines, 0.2.2-rc.5 and
-		 * 0.3.0-rc.1).
+		 * the bundle-config seat, and `configForms` the current settings surface.
 		 */
 		exports.inject = ["locale", "slots", "configForms"];
 

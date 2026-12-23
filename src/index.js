@@ -1,75 +1,72 @@
 /**
  * dsh-agent-lang — host half (plain JavaScript, no build step).
  *
- * WHY: every tool call in DSH carries a required `description` argument that
- * is the call's always-visible UI label — the bash `description` precedent,
- * and for PTC mode the `run_code` `description` (the call card's title).
- * The product's tool schemas describe that field with English wording and
- * English examples, so every model defaults to English descriptions no matter
- * what language the user's GUI is showing. This plugin changes only the PROMPT
- * side: it registers ONE global dynamic runtime-context entry
- * (`systemPrompt.context`) that states the GUI's display language and
- * instructs the model to write tool-call descriptions in that language. No
- * preset, persona, tool schema, or shipped file is modified.
+ * One global dynamic runtime-context entry (`systemPrompt.context`) carries the
+ * language rules for up to three channels: tool-call descriptions (the call's
+ * UI label; for PTC mode the `run_code` `description`), model thinking, and
+ * user-facing replies. A channel can follow the GUI language, force a fixed
+ * BCP 47 tag, or stay off. The plugin changes only the prompt side: no preset,
+ * persona, tool schema, or shipped file is modified.
  *
- * WHY context() and not section(): the directive rides the same per-request
- * runtime-context snapshot as the sandbox/approval policies (rendered near the
- * END of each request, so recency works FOR overriding the English tool-schema
- * guidance that sits earlier in the prompt), and a language switch in the GUI
- * takes effect on the very next request because the text provider is evaluated
- * at every assembly.
+ * context() carries the directive in the per-request runtime-context snapshot,
+ * the same layer as the sandbox and approval policies. It renders after the tool
+ * schemas, so it overrides their English wording. The entry is evaluated at
+ * every assembly, so a settings edit or GUI language change lands on the next
+ * request. A scoped entry with the same name shadows the global entry (see the
+ * audience wiring in apply()).
  *
  * COVERAGE: the context is registered on the HOST plane, so every agent preset
  * that does not seal its own prompt merges it — the built-ins standard / ptc /
  * cordis, user presets, and the presets materialized by companion plugins
  * (dsh-ptc-cordis-preset's ptc-cordis, the gitbash variants from
- * dsh-gitbash-shell). The one exception is by design: `minimal` mounts a
- * complete persona AND suppresses runtime context, so its prompt is sealed
- * against every late contributor — no prompt-level plugin can reach it; that
- * needs product-side change.
+ * dsh-gitbash-shell). `minimal` mounts a complete persona and suppresses runtime
+ * context, so its prompt is sealed against every late contributor and no
+ * prompt-level plugin reaches it; that is by design.
  *
- * HOW the language is detected (priority order, resolved at EVERY assembly —
- * no re-registration, no restart):
+ * HOW the language is detected per channel (priority order, resolved at every
+ * assembly):
  *
- *   1. mode 'off'    → contribute nothing (escape hatch).
- *   2. mode 'force'  → the configured forceLocale.
- *   3. mode 'auto' (default):
+ *   1. channel mode 'off'   → contribute nothing for that channel.
+ *   2. channel mode 'force' → the channel's locale, if it is a valid BCP 47 tag;
+ *                             otherwise fall through to the auto chain.
+ *   3. channel mode 'auto':
  *        a. the durable `locale.preference` the built-in locale plugin owns
- *           (Settings → General → Language — the user's explicit choice,
- *           persisted by DSH itself on loopback pages); read-only here, NEVER
- *           written by this plugin;
- *        b. the `uiLocale` field of this plugin's OWN row Config
- *           (`agent-lang`), written by the browser half: it reports the
- *           locale runtime's ACTIVE locale, which covers the "user never
- *           picked a language" case (browser navigator match) that leaves no
- *           trace in Host settings;
- *        c. neither → contribute nothing (English is already the default
- *           behavior; an English directive would only add prompt noise).
+ *           (Settings → General → Language — the user's explicit choice); read
+ *           only here, never written by this plugin;
+ *        b. the `uiLocale` field of this plugin's own row Config (`agent-lang`),
+ *           written by the browser half: the locale runtime's active locale,
+ *           which covers the "user never picked a language" case (browser
+ *           navigator match) that leaves no trace in Host settings;
+ *        c. neither → contribute nothing (no language detected: zero prompt
+ *           noise).
  *
- * SETTINGS (dsh >= 0.2.2-rc.1; verified on both 0.2.2-rc.5 and 0.3.0-rc.1):
- * the row Config IS the only settings surface.
- * The profile patch stores values under the row id `agent-lang`; fields
- * arrive as Volatile refs and are read through `valueOf` at every assembly.
- * The built-in locale preference is read from `settings.describe()`. The
- * browser half reports the active locale into `uiLocale` and renders the
- * Plugins-page bundle configuration card.
+ * Defaults: tool-call descriptions follow the GUI language; thinking and replies
+ * are off. English is a regular target language, not an absence signal.
+ *
+ * SETTINGS: the row Config is the only settings surface. The profile patch
+ * stores values under the row id `agent-lang`; fields arrive as Volatile refs
+ * and are read through `valueOf` at every assembly. The built-in locale
+ * preference is read from `settings.describe()`. The browser half reports the
+ * active locale into `uiLocale` and renders the Plugins-page bundle
+ * configuration card.
  */
 
 export const name = 'dsh-agent-lang'
 
 /**
- * No hard services: both `settings` and `systemPrompt` are injected
- * locally inside apply(), so a deployment without either one skips the
- * feature instead of blocking this plugin's load.
+ * No hard services: `systemPrompt` is injected locally inside apply(); `settings`
+ * and `agents` are optional reads through ctx.get(). A missing systemPrompt
+ * skips the context; missing optional services leave the global entry serving
+ * whatever agents are present.
  */
 export const inject = []
 
 
 /**
  * The built-in locale plugin's durable namespace, read-only here:
- * `locale.preference` is the user's explicit language choice. Absent while
- * the user never picked one — that absence delegates to the browser, which
- * is exactly what the client half reports into OUR namespace instead.
+ * `locale.preference` is the user's explicit language choice. While the user
+ * never picked one it is absent, which delegates to the browser; the client
+ * half reports that active locale into this plugin's own row Config instead.
  */
 const LOCALE_NAMESPACE = 'locale'
 
@@ -77,13 +74,12 @@ const LOCALE_NAMESPACE = 'locale'
 const CONTEXT_NAME = 'agent-lang:ui-language'
 
 /**
- * Slot after the centrally allocated CONTEXT_ORDERS entries (SANDBOX_POLICY
- * 110, APPROVAL_POLICY 115, SUBAGENT_DELEGATION 120): the language fact reads
- * as a runtime policy like its neighbors. Both supported host lines leave 130
- * free — 0.2.2-rc.5 has no TEAM_IDENTITY 125 and no PLUGIN_CLIS, while
- * 0.3.0-rc.1 still has no TEAM_IDENTITY 125 and adds PLUGIN_CLIS 220 after
- * HARNESS_SOURCE 200. See dsh-system-prompt's CONTEXT_ORDERS table; pick a
- * different free number if that table grows past 130.
+ * Slot after the centrally allocated CONTEXT_ORDERS entries (WORKING_DIRECTORY
+ * 100, OTHER_DIRECTORIES 105, SANDBOX_POLICY 110, APPROVAL_POLICY 115,
+ * SUBAGENT_DELEGATION 120; then HARNESS_SOURCE 200, WEB_SURFACE 210,
+ * PLUGIN_CLIS 220): the language fact reads as a runtime policy like its
+ * neighbors. 130 is free in every supported host's CONTEXT_ORDERS table; pick
+ * a different free number if that table grows past 130.
  */
 const CONTEXT_ORDER = 130
 
@@ -97,7 +93,7 @@ const MODE_PATTERN = /^(auto|off|force)$/
  * Deferred, NOT a static peer import: an unresolvable schemastery would make
  * the Loader skip this whole row silently (no host half, no client bundle,
  * every host log green). Keeping the import deferred lets the language
- * directive still works when the row Config surface is absent. The browser
+ * directive still work when the row Config surface is absent. The browser
  * card may then render as unavailable and the uiLocale report is best-effort;
  * the Loader awaits this module, so `Config` is defined before read.
  */
@@ -113,19 +109,17 @@ try {
 }
 
 /**
- * Row Config = the settings surface on dsh >= 0.2.2-rc.1 (0.2.2-rc.5 and
- * 0.3.0-rc.1 alike). The profile patch
- * stores the values under the row id `agent-lang`; every editable field is
- * declared volatile so a write lands without remounting the plugin.
- * Absent (undefined) when schemastery is unresolvable: cordis then passes the
- * row config through unvalidated and the card loses its form controls, instead
- * of the whole row disappearing.
+ * Row Config is the settings surface. The profile patch stores the values under
+ * the row id `agent-lang`; every editable field is declared volatile so a write
+ * lands without remounting the plugin. Absent (undefined) when schemastery is
+ * unresolvable: cordis then passes the row config through unvalidated and the
+ * card loses its form controls, instead of the whole row disappearing.
  */
 export const Config = Schema === null ? undefined : Schema.object({
   // Browser-reported active GUI locale; the client half writes ONLY this
   // field, so user-configured modes/locales survive every report.
   uiLocale: Schema.string().pattern(BCP47).required(false).volatile(),
-  // ── channel: tool-call descriptions (the original fields).
+  // ── channel: tool-call descriptions.
   mode: Schema.string().pattern(MODE_PATTERN).default('auto').volatile(),
   forceLocale: Schema.string().pattern(BCP47).required(false).volatile(),
   // ── channel: model thinking. Defaults OFF: reasoning language can affect
@@ -137,17 +131,17 @@ export const Config = Schema === null ? undefined : Schema.object({
   outMode: Schema.string().pattern(MODE_PATTERN).default('off').volatile(),
   outLocale: Schema.string().pattern(BCP47).required(false).volatile(),
   // ── audience: do teammates / subagents carry the same directive?
-  // Defaults TRUE (the user's decision, 2026-09-25): a teammate writing tool
-  // descriptions in another language is exactly as visible in the UI as the
-  // main agent doing it. `false` withholds the contribution from every child
-  // agent (Agent Team members, `subagent`/`spawn_teammate` children at any
-  // nesting depth) while the main agent keeps it.
+  // Defaults TRUE: a teammate writing tool descriptions in another language is
+  // exactly as visible in the UI as the main agent doing it. `false` withholds
+  // the contribution from delegated child agents (Agent Team members,
+  // `subagent`/`spawn_teammate` children at any nesting depth) while the main
+  // agent and user-facing conversations (side chats, rewinds) keep it.
   subagents: Schema.boolean().default(true).volatile(),
 })
 
 /**
- * Read one Config value: Config fields arrive as Volatile refs on dsh >=
- * 0.2.2-rc.1; a Config=undefined row or a test fixture may pass a plain value.
+ * Read one Config value: Config fields arrive as Volatile refs; a
+ * Config=undefined row or a test fixture may pass a plain value.
  * @param {unknown} value - a resolved Config field.
  * @returns {unknown} the current plain value.
  */
@@ -169,26 +163,29 @@ export function subagentsEnabled(value) {
 }
 
 /**
- * Whether one session header describes a DELEGATED child (an Agent Team
- * member or any other subagent) rather than a top-level agent. Three
- * independent markers are checked because they are written by different
- * layers of the delegation path (`childSessionMeta` sets all three for
- * in-process children; a restored or foreign child may carry only some).
+ * Whether one session header describes a delegated child (an Agent Team member
+ * or any other subagent). `origin` is authoritative when present: 'subagent' is
+ * a delegated child, while 'side' (side conversation) and 'rewind' are
+ * user-facing conversations that also record a parentSession but are not
+ * delegated children. A positive numeric `delegationDepth` also marks a child;
+ * with no origin, a non-null `parentSession` is the fallback marker for older,
+ * restored, or foreign child headers.
  * @param {object|null|undefined} header - `agent.session.header`.
- * @returns {boolean} true for a child session.
+ * @returns {boolean} true for a delegated child session.
  */
 export function isSubagentHeader(header) {
   if (!header || typeof header !== 'object') return false
-  if (header.parentSession !== undefined && header.parentSession !== null) return true
+  if (header.origin === 'side' || header.origin === 'rewind') return false
   if (header.origin === 'subagent') return true
-  return typeof header.delegationDepth === 'number' && header.delegationDepth > 0
+  if (typeof header.delegationDepth === 'number' && header.delegationDepth > 0) return true
+  return header.parentSession !== undefined && header.parentSession !== null
 }
 
 /**
- * The text one assembly contributes. The switch only narrows CHILD coverage:
+ * The text one assembly contributes. The switch only narrows child coverage:
  * the main agent keeps its directive, and a child is withheld one when the
  * user turned `subagents` off. Everything else (channel modes, language
- * priority, empty-when-undetected) is the unchanged directive builder.
+ * priority, empty-when-undetected) delegates to buildChannelDirectives.
  * @param {object} input - `{ isChild, enabled }` plus the builder's inputs.
  * @returns {string} the directive text, or '' when this assembly contributes none.
  */
@@ -276,9 +273,9 @@ export function languageSelfName(id) {
 
 /**
  * The ", not in English" override clause — only meaningful when the target
- * language is NOT English. Since v0.3.0 English is a regular target too:
- * some models mix languages inside their thinking/replies, so an explicit
- * English directive pins the language just like any other.
+ * language is NOT English. English is a regular target too: some models mix
+ * languages inside their thinking/replies, so an explicit English directive
+ * pins the language just like any other.
  * @param {string} lang - resolved language id.
  * @returns {string} ', not in English' or '' for English itself.
  */
@@ -322,8 +319,8 @@ export function resolveChannelLanguage({ mode = 'auto', locale, preference, repo
  * thinking, replies) — still ONE compact runtime-context entry. Each enabled
  * channel contributes one sentence; the desc sentence keeps the full
  * schema-override rationale (it fights the hardest against the English tool
- * schemas), while think/output state their rule plainly. Returns '' when
- * nothing is enabled or everything resolves to English.
+ * schemas), while think/output state their rule plainly. Returns '' when no
+ * enabled channel resolves to a language.
  * @param {object} input - resolved settings plus the detection chain.
  * @param {string} [input.preference] - explicit user language choice.
  * @param {string} [input.reported] - browser-reported locale.
@@ -337,15 +334,13 @@ export function resolveChannelLanguage({ mode = 'auto', locale, preference, repo
  */
 export function buildChannelDirectives(input = {}) {
   const chain = { preference: input.preference, reported: input.reported }
-  // Contract defaults: an omitted desc channel keeps the plugin's original
-  // behavior (auto), while omitted think/out channels stay OFF — an unset
-  // optional channel must never silently start overriding the model.
+  // Defaults: an omitted desc channel is auto; omitted think/out channels stay
+  // off — an unset optional channel must never start overriding the model.
   const desc = resolveChannelLanguage({ mode: input.descMode ?? 'auto', locale: input.descLocale, ...chain })
   const think = resolveChannelLanguage({ mode: input.thinkMode ?? 'off', locale: input.thinkLocale, ...chain })
   const out = resolveChannelLanguage({ mode: input.outMode ?? 'off', locale: input.outLocale, ...chain })
   if (!desc && !think && !out) return ''
-  // Compact assembly (2026-08-31 rewrite, replaces the per-channel sentences):
-  // one leading supersede clause, then ONE sentence for the languages —
+  // One leading supersede clause, then one sentence for the languages —
   // channels sharing a language merge into a single clause; differing
   // languages get one clause each — and the schema-override rationale is
   // appended only while the descriptions channel is enabled (it is the only
@@ -446,7 +441,7 @@ function readersOf(config) {
  * (the bundle-patch row) the context entry is GLOBAL: every unsealed agent
  * preset in the process merges it into its per-request assembly.
  * @param {import('@deepseek-ai/cordis').Context} ctx - mounting context.
- * @param {object} [config] - resolved row Config (volatile refs on dsh >= 0.2.2-rc.1).
+ * @param {object} [config] - resolved row Config (volatile refs).
  */
 export function apply(ctx, config) {
   const log = ctx && ctx.logger && typeof ctx.logger.info === 'function'
@@ -467,18 +462,16 @@ export function apply(ctx, config) {
    */
   const textFor = (sctx, isChild) => {
     try {
-      // SERVICE READ RULE (learned live, 2026-08-31): the callback's context
-      // declares ONLY 'systemPrompt', so `sctx.settings` is an
-      // undeclared-property read that silently resolves undefined — the first
-      // version's optional chain then produced '' for every language and the
-      // directive never injected at all. Optional services must go through
-      // ctx.get('name'), which needs no inject declaration and returns
-      // undefined only when the service is genuinely absent.
+      // The callback's context declares only 'systemPrompt', so `sctx.settings`
+      // is an undeclared-property read that silently resolves undefined.
+      // Optional services must go through ctx.get('name'), which needs no
+      // inject declaration and returns undefined only when the service is
+      // genuinely absent.
       const settings = sctx.get('settings')
       const own = readers.own()
-      // Three channels: descriptions (the original mode/forceLocale fields),
-      // thinking, and replies — each independently auto/force/off; disabled
-      // channels contribute nothing. The audience switch narrows children only.
+      // Three channels — descriptions, thinking, replies — each independently
+      // auto/force/off; disabled channels contribute nothing. The audience
+      // switch narrows delegated children only.
       return directiveText({
         isChild,
         enabled: subagentsEnabled(own.subagents),
@@ -509,11 +502,9 @@ export function apply(ctx, config) {
         pctx.effect(() => pctx.systemPrompt.context({
           name: CONTEXT_NAME,
           order: CONTEXT_ORDER,
-          // interpolate: false renders the directive text literally:
-          // prompt-variable interpolation cannot misfire on it (an unknown
-          // {{...}} reference throws BEFORE the first model request and kills
-          // the turn — the BCP47 validation chain below stays as
-          // belt-and-braces).
+          // interpolate: false renders the directive text literally, so prompt
+          // variable interpolation cannot misfire on it even though the three
+          // language sources are already validated against BCP47.
           interpolate: false,
           text: () => textFor(pctx, false),
         }), 'dsh-agent-lang: ui-language context')

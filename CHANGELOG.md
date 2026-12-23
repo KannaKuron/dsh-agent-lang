@@ -3,6 +3,18 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交;事故复盘、复现与真机验证记录也记在这里。
 
+## v0.19.0 — 2026-12-24
+
+**类型**:fix + chore(适配 dsh 0.4.0-alpha.1；修复旁聊/回溯会话被误判为委派子代理的受众分类)
+
+- **兼容面保留三代宿主**:`engines.dsh` 与 `peerDependencies["@deepseek-ai/dsh"]` 保持 `>=0.2.2-rc.1`(仍 optional、无上界),`engines.node` 保持 `>=24.9.0`,同一份构建继续服务 0.2.2 / 0.3.0 / 0.4.0 三条线,不新增运行时版本探测;本轮真机重验 0.4.0-alpha.1,0.2.2-rc.5 与 0.3.0-rc.1 未重跑。
+- **宿主契约复核**:`systemPrompt.context` / `PromptContext`(`{ name, order, text, interpolate, required }`)/ `merge()` 规则未变;alpha.1 `CONTEXT_ORDERS` 新增 `OTHER_DIRECTORIES: 105`,现为 `WORKING_DIRECTORY 100` / `OTHER_DIRECTORIES 105` / `SANDBOX_POLICY 110` / `APPROVAL_POLICY 115` / `SUBAGENT_DELEGATION 120` / `HARNESS_SOURCE 200` / `WEB_SURFACE 210` / `PLUGIN_CLIS 220`,本插件 order 130 仍空闲。`agent/created` / `agent/disposed` 载荷仍为 `{ agent }`, `ctx.agents.list()`、`locale.register` / `getSnapshot` / `locale/change` 与 `configForms.get` 的 get/set/unset 契约未变;插件管理双栏导航后 `plugins.bundle.config` 仍是 keyed 槽、key 仍为包名,设置卡仍渲染于 bundle 详情页。
+- **官方能力评估**:alpha.1 新增 `@deepseek-ai/dsh-progress-updates`,注册的是 `section('behavior:progress-updates')` 进度行为要求,不是 runtime-context 语言规则,不设目标语言;进度句属于用户可见回复,已由本插件三通道的回复规则覆盖,无需修改注入文案。官方仍未开放三通道语言控制的等价能力,本插件保留自己的单条 `systemPrompt.context` 贡献。
+- **修复受众分类**:`isSubagentHeader()` 现在以 `session.header.origin` 为准——`subagent` 是委派子代理;`side`(旁聊)与 `rewind`(回溯)虽记录 `parentSession` 但属于用户会话,不再被「仅主代理」误伤;`delegationDepth > 0` 仍判为子代理,缺少 `origin` 的旧式/外来 header 才回退到非空 `parentSession`。
+- **文档与测试**:README / README_EN / README_JA / README_KO、AGENTS、清单描述同步当前三代兼容事实,源码与文档注释清除历史版本叙事;冒烟测试新增 `origin` 旁聊/回溯/fork 分类断言,其余 21 门词典对齐、require 白名单、版本门与设计令牌检查保持锁定。
+- **真机验证(0.4.0-alpha.1,隔离 DSH_HOME)**:用 `dsh plugin --profile web add` 安装 0.19.0 tarball 并启动隔离 web;插件页双栏导航的 Installed 下显示 Language Control,详情页 v0.19.0、Running,设置卡两节默认折叠;页面加载将 `uiLocale: en` 写入孤立 profile 用户层,「Turn all off」写入 `mode` / `thinkMode` / `outMode: off`,「Sync all to GUI」写回 `auto`,各步 0 pageerror、0 console error。另用 headless profile + 指向本地 Anthropic Messages SSE stub 的 `llm-deepseek.baseURL` 跑真实请求体:强制日文三通道时主请求捕获到完整三通道指示(位于末条 user message 的 `<system-reminder>` 中,标题请求不含),三通道 `off` 后主请求与标题请求均不含该指示;stub 只返回固定文本,未验证真实模型的语言表现。
+- **验证限制**:alpha.1 浏览器本轮界面为英文,中文词典的运行时切换未重测(词典 key 对齐与 21 语由冒烟测试覆盖);0.2.2-rc.5 与 0.3.0-rc.1 真机及真实模型表现本轮未重跑。
+
 ## v0.18.0 — 2026-12-13
 
 **类型**:chore(适配 dsh 0.2.2-rc.5 与 0.3.0-rc.1 双宿主线;无功能代码改动)

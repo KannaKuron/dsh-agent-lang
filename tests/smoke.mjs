@@ -275,16 +275,22 @@ test('subagentsEnabled: defaults ON, and only an explicit false narrows the audi
   assert.equal(subagentsEnabled('false'), false)
 })
 
-test('isSubagentHeader: every delegation marker classifies a child', () => {
-  // The three markers are written by different layers of the delegation path
-  // (childSessionMeta sets all three for an in-process child).
+test('isSubagentHeader: origin-aware classification of delegated children', () => {
   assert.equal(isSubagentHeader({ id: 'main' }), false)
   assert.equal(isSubagentHeader(undefined), false)
   assert.equal(isSubagentHeader(null), false)
   assert.equal(isSubagentHeader({ id: 'lead', cwd: '/tmp' }), false)
+  // legacy or foreign child headers without an origin keep the parentSession marker
   assert.equal(isSubagentHeader({ id: 'child', parentSession: 'lead' }), true)
   assert.equal(isSubagentHeader({ id: 'child', origin: 'subagent' }), true)
+  assert.equal(isSubagentHeader({ id: 'child', origin: 'subagent', parentSession: 'lead', delegationDepth: 2 }), true)
   assert.equal(isSubagentHeader({ id: 'child', delegationDepth: 1 }), true)
+  // origin is authoritative: side conversations and rewinds record a
+  // parentSession but are user-facing, not delegated children.
+  assert.equal(isSubagentHeader({ id: 'side', origin: 'side', parentSession: 'main' }), false)
+  assert.equal(isSubagentHeader({ id: 'rewind', origin: 'rewind', parentSession: 'main' }), false)
+  // a plain fork carries no child marker
+  assert.equal(isSubagentHeader({ id: 'fork' }), false)
   // depth 0 is a top-level session (absent depth is the same fact)
   assert.equal(isSubagentHeader({ id: 'main', delegationDepth: 0 }), false)
   // a malformed value must not be read as a child
