@@ -3,6 +3,18 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交;事故复盘、复现与真机验证记录也记在这里。
 
+## v0.20.0 — 2026-12-30
+
+**类型**:chore(适配 dsh 0.4.1-alpha.1;无功能代码改动)
+
+- **兼容面保留多代宿主**:`engines.dsh` 与 `peerDependencies["@deepseek-ai/dsh"]` 保持 `>=0.2.2-rc.1`(仍 optional、无上界),`engines.node` 保持 `>=24.9.0`,同一份构建继续服务 0.2.2 / 0.3.0 / 0.4 各线,不新增运行时版本探测;本轮真机重验 0.4.1-alpha.1,0.2.2-rc.5 与 0.3.0-rc.1 未重跑。
+- **宿主契约复核(0.4.1-alpha.1)**:`systemPrompt.context` / `PromptContext`(`{ name, order, text, interpolate, required }`)/ `merge()` 规则未变;`CONTEXT_ORDERS` 仍为 `WORKING_DIRECTORY 100` / `OTHER_DIRECTORIES 105` / `SANDBOX_POLICY 110` / `APPROVAL_POLICY 115` / `SUBAGENT_DELEGATION 120` / `HARNESS_SOURCE 200` / `WEB_SURFACE 210` / `PLUGIN_CLIS 220`,本插件 order 130 仍空闲;`session.header.origin` 仍为 `'subagent' | 'side' | 'rewind'`;`locale.register` / `getSnapshot` / `locale/change` 签名未变(Cordis 的 `fiber.uid`→`isDisposed` 等生命周期改动与插件无关);`plugins.bundle.config` 仍是 keyed 槽、key 仍为包名;`configForms` get/set/unset 契约未变;`agent/created` / `agent/disposed` 载荷 `{ agent }` 与 `ctx.agents.list()` 未变。
+- **会话模式变化(0.4.1-alpha.1)**:Web / 桌面端默认使用智能体模式(`ptc`);`standard` 改称传统模式、默认关闭(可在 设置 → 会话模式 的高级设置启用);`minimal` 默认隐藏;内置创造模式(`cordis`)已移除,未声明同名自定义预设时 `cordis` 解析为 `standard`;`chat`(聊天模式)在首次使用或打开从 DeepSeek 导入的会话时自动启用。文档支持表同步:`chat` 与 `minimal` 的 persona 均为 `complete: true` 且 `includeRuntimeContext: false`,提示词封闭、不在本插件覆盖范围(插件仅在主机面注册 `systemPrompt.context`)。功能代码不变。
+- **官方能力评估**:0.4.1-alpha.1 仍没有对工具调用 `description` / 模型思考 / 回复输出三通道的全局语言控制。唯一原生语言信号是 chat preset 挂载的 `latest-reminder`,其语言取自 Host 进程 locale(非浏览器界面语言),只写入日期/平台/语言元数据提醒,且 `standard` / `ptc` / `minimal` 均不挂载它;官方思考机器翻译组合包(`@deepseek-ai/dsh-experimental-client-ui-cot-translation`)是显示层翻译,保留原文与模型上下文,不改变模型输出语言。本插件保留自己的单条 `systemPrompt.context` 贡献,不改变现有功能。
+- **文档与清单**:README / README_EN / README_JA / README_KO、AGENTS、源码注释与 `cordis.patch.yml` 注释同步当前会话模式名称与默认值、多代兼容声明与 0.4.1-alpha.1 验证基线;`package.json` / `dsh.plugin.json` 版本升至 0.20.0(本仓 `package-lock.json` 被 `.gitignore` 忽略,不入库);冒烟测试未改,`npm test` 47/47 全绿。
+- **真机验证(0.4.1-alpha.1,隔离 DSH_HOME)**:本地 checkout 缺少构建产物,改用 npm registry 安装的 `@deepseek-ai/dsh@0.4.1-alpha.1` 到独立 /tmp 目录;`dsh plugin --profile web add` 安装 0.20.0 tarball 后启动隔离 Web(端口 39511)。插件页 Installed 下显示 Language Control,详情页 v0.20.0 / Running,设置卡两节默认折叠;页面加载把 `uiLocale: en` 写入 profile 用户层,「Turn all off」写 `mode` / `thinkMode` / `outMode: off`,「Sync all to GUI」写回 `auto`,「Main agent only」写 `subagents: false`,各步 0 pageerror、0 console error。请求级 stub(本地 Anthropic Messages SSE,端口 39512):headless profile 强制日文三通道时主请求捕获到完整三通道指示(位于末条 user message 的 `<system-reminder>` 中),三通道 `off` 与未检测到语言的 `auto` 配置均不含该指示;隔离 Web 中智能体模式请求含三通道指示,聊天模式请求只有封闭 persona 与 `latest-reminder`(`2026-12-30,Wednesday,,Web,English`)、不含本插件指示,极简模式请求只有封闭 persona(与工作目录提醒)、不含本插件指示。
+- **验证限制**:上述 Web 请求级验证在隔离 profile 补丁中临时启用 `ui-agent-preset` 的 `chatEnabled` 并把 `preset-minimal` 从 hidden 改为可见以便在界面中选择这两种模式(不改变它们封闭的 persona/提示词);浏览器界面本轮为英文,中文词典的运行时切换未重测(词典 key 对齐与 21 语由冒烟测试覆盖);stub 只返回固定文本,未验证真实模型的语言表现;0.2.2-rc.5、0.3.0-rc.1 与 0.4.0-alpha.1 本轮未重跑真机。
+
 ## v0.19.0 — 2026-12-24
 
 **类型**:fix + chore(适配 dsh 0.4.0-alpha.1；修复旁聊/回溯会话被误判为委派子代理的受众分类)

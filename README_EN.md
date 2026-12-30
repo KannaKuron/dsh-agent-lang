@@ -16,18 +16,20 @@ This plugin changes only the PROMPT side: one global dynamic runtime-context dir
 
 | Mode / preset | Supported | Notes |
 |---|---|---|
-| `standard` | ✅ | |
-| `ptc` (PTC mode, formerly `code`) | ✅ | `run_code`'s `description` included |
-| `cordis` (Creation mode) | ✅ | |
-| User presets (incl. `ptc-cordis`, dsh-gitbash-shell variants) | ✅ | Host-plane registration covers every unsealed preset in the process |
+| `ptc` (Agent Mode, formerly `code`) | ✅ | Web / Desktop default mode; `run_code`'s `description` included |
+| `standard` (Legacy mode, formerly Standard mode) | ✅ | Off by default; enable under Settings → Session modes → Advanced settings |
+| User presets (incl. `ptc-cordis`, dsh-gitbash-shell variants, an explicitly declared custom `cordis`, etc.) | ✅ | Host-plane registration covers every unsealed preset in the process |
 | Agent-Team teammates / ordinary subagents | ✅ **on by default** | Teammate and subagent requests carry the same directive; Settings can switch to "main agent only". Side conversations (`origin: side`) and rewinds (`origin: rewind`) are user-facing and not treated as subagents. A **forked** teammate still inherits the main agent's completed-turn history snapshot (which carries the directive already committed there) — no switch rewrites history |
-| `minimal` | ❌ (by design) | minimal mounts a complete persona and suppresses runtime context — its prompt is sealed against every late contributor; no prompt-level plugin can reach it |
+| `chat` (Chat mode) | ❌ (by design) | Its persona is `complete: true` and suppresses runtime context, sealing the prompt; its own `latest-reminder` only records the Host process language and does not control the three channels |
+| `minimal` (Minimal mode) | ❌ (by design) | Hidden by default; minimal mounts a complete persona and suppresses runtime context — its prompt is sealed against every late contributor; no prompt-level plugin can reach it |
+
+The built-in Creation mode (`cordis`) is removed: without an explicitly declared custom preset of that id, `cordis` is an alias of `standard` (Legacy mode); an explicit custom `cordis` declaration is used as a user preset.
 
 ## How it works
 
 - **Detection order** (auto mode): the explicit Settings → General → Language choice > the browser-reported active locale. **English is a regular target too**: some models mix languages inside thinking/replies, and an explicit English directive pins them; only a fully undetected language injects nothing.
 - **Channel**: `systemPrompt.context()` — the same per-request runtime-context snapshot as the sandbox/approval policies, rendered near the end of each request so recency beats the English tool-schema guidance. A GUI language switch takes effect on the very next request.
-- **Settings card**: the Plugins panel → this plugin's bundle detail page hosts the card (the keyed `plugins.bundle.config` seat, key `dsh-agent-lang`; the 0.4.0-alpha.1 dual-column Plugins page still renders it on the bundle detail page). It reads this plugin's row `Config` and the `locale` row through `configForms`; switch behavior (follow GUI language / force a BCP 47 tag — pick from the dropdown or type one, e.g. `zh`, `ja` / off) and inspect the detection chain.
+- **Settings card**: the Plugins panel → this plugin's bundle detail page hosts the card (the keyed `plugins.bundle.config` seat, key `dsh-agent-lang`; under the Plugins page's dual-column navigation it renders on the bundle detail page). It reads this plugin's row `Config` and the `locale` row through `configForms`; switch behavior (follow GUI language / force a BCP 47 tag — pick from the dropdown or type one, e.g. `zh`, `ja` / off) and inspect the detection chain.
 
 ## Install
 
@@ -47,12 +49,12 @@ Plain JS, no build step, no installed dependencies (schemastery is a peer resolv
 
 ## Version compatibility
 
-**Supports dsh >= 0.2.2-rc.1**: one codebase serves the 0.2.2, 0.3.0, and 0.4.0 lines; their host contracts match, so no runtime version probing is needed. Historical per-line verification records are in CHANGELOG.
+**Supports dsh >= 0.2.2-rc.1**: one codebase serves the 0.2.2, 0.3.0, and 0.4 lines; their host contracts match, so no runtime version probing is needed. The current real-host verification baseline is 0.4.1-alpha.1; historical per-line verification records are in CHANGELOG.
 
-- There is one settings surface: the row `Config` (row id `agent-lang`) plus the client `configForms`; the `get` / `set` / `unset` contract of `configForms.get('agent-lang')` and `get('locale')` is the same on all three lines.
+- There is one settings surface: the row `Config` (row id `agent-lang`) plus the client `configForms`; the `get` / `set` / `unset` contract of `configForms.get('agent-lang')` and `get('locale')` is the same on every supported host line.
 - Every `Config` field declares `.volatile()`; the browser half writes only `uiLocale`, while the card writes `mode` / `forceLocale` / `thinkMode` / `outMode` / `subagents`. `.volatile()` requires schemastery 3.19.0, so both peer and dev floors are `^3.19.0`.
-- The `systemPrompt.context()` contract is unchanged (`PromptContext` is still `{ name, order, text, interpolate, required }`). The 0.4.0-alpha.1 `CONTEXT_ORDERS` adds `OTHER_DIRECTORIES: 105`, and its order is `WORKING_DIRECTORY 100` / `OTHER_DIRECTORIES 105` / `SANDBOX_POLICY 110` / `APPROVAL_POLICY 115` / `SUBAGENT_DELEGATION 120` / `HARNESS_SOURCE 200` / `WEB_SURFACE 210` / `PLUGIN_CLIS 220`; order 130 is still free. The injected text is BCP47-validated and sets `interpolate: false`, so `{{...}}` interpolation cannot apply.
-- `plugins.bundle.config` is still a keyed seat with `key` equal to the package name `dsh-agent-lang`; under the 0.4.0-alpha.1 dual-column Plugins navigation it still renders on the bundle detail page, between the description and the rows. The `locale.register` / `getSnapshot` / `locale/change` contract, the `{ agent }` payloads of `agent/created` / `agent/disposed`, and `ctx.agents.list()` are unchanged.
+- The `systemPrompt.context()` contract is unchanged (`PromptContext` is still `{ name, order, text, interpolate, required }`). The current `CONTEXT_ORDERS` order is `WORKING_DIRECTORY 100` / `OTHER_DIRECTORIES 105` / `SANDBOX_POLICY 110` / `APPROVAL_POLICY 115` / `SUBAGENT_DELEGATION 120` / `HARNESS_SOURCE 200` / `WEB_SURFACE 210` / `PLUGIN_CLIS 220`; order 130 is still free. The injected text is BCP47-validated and sets `interpolate: false`, so `{{...}}` interpolation cannot apply.
+- `plugins.bundle.config` is still a keyed seat with `key` equal to the package name `dsh-agent-lang`; under the dual-column Plugins navigation it still renders on the bundle detail page, between the description and the rows. The `locale.register` / `getSnapshot` / `locale/change` contract, the `{ agent }` payloads of `agent/created` / `agent/disposed`, and `ctx.agents.list()` are unchanged.
 - Subagent classification is authoritative on `session.header.origin`: `subagent` is a delegated child, while `side` and `rewind` are user-facing conversations that carry `parentSession` but are not narrowed by the "main agent only" switch. Only headers without an `origin` fall back to `delegationDepth > 0` / `parentSession`.
 - Card chrome uses the official design tokens (radius / focus ring) directly, with no old-literal fallbacks; the page card itself has no card-level collapsible header (its sections still fold with a text `▸`). All 21 dictionaries still ship.
 - The client half is a hand-written ModuleLoader bundle that only requires the baseline `react` module; all three `dsh.client.inject` package names (`@deepseek-ai/dsh-client-locale` / `@deepseek-ai/dsh-client-ui-slots` / `@deepseek-ai/dsh-client-ui-settings`) are valid on each line.
@@ -65,14 +67,14 @@ The `bash` / `pwsh` tool schemas carry the "Provide `description` before `comman
 - **the host owns the order**: nudging the model to send the description first, so the preparing-phase card has a title to render;
 - **this plugin owns the language**: the same runtime-context directive decides which language those descriptions (preparing-phase titles included) are written in.
 
-The official English example wording in the schemas is unchanged, so the "Chinese UI, English descriptions" gap is still this plugin's description channel to close. The channel is global and keys off the call's `description` argument, independent of tool-list churn. Re-verified against dsh 0.4.0-alpha.1: the `systemPrompt.context` signature is unchanged, `CONTEXT_ORDERS` adds `OTHER_DIRECTORIES 105` (full table: WORKING_DIRECTORY 100 / OTHER_DIRECTORIES 105 / SANDBOX_POLICY 110 / APPROVAL_POLICY 115 / SUBAGENT_DELEGATION 120 / HARNESS_SOURCE 200 / WEB_SURFACE 210 / PLUGIN_CLIS 220), and order 130 still sits between `SUBAGENT_DELEGATION 120` and `HARNESS_SOURCE 200`.
+The official English example wording in the schemas is unchanged, so the "Chinese UI, English descriptions" gap is still this plugin's description channel to close. The channel is global and keys off the call's `description` argument, independent of tool-list churn. Re-verified against dsh 0.4.1-alpha.1: the `systemPrompt.context` signature is unchanged, `CONTEXT_ORDERS` is WORKING_DIRECTORY 100 / OTHER_DIRECTORIES 105 / SANDBOX_POLICY 110 / APPROVAL_POLICY 115 / SUBAGENT_DELEGATION 120 / HARNESS_SOURCE 200 / WEB_SURFACE 210 / PLUGIN_CLIS 220, and order 130 still sits between `SUBAGENT_DELEGATION 120` and `HARNESS_SOURCE 200`.
 
 ## Known limits
 
-- `minimal` is sealed by design (see table).
+- `chat` and `minimal` are sealed by design (see table).
 - Without a browser page (pure CLI deployments) only the explicit choice is detectable.
 - The GUI language is one global value; the most recently loaded page's report wins.
-- Subagents / workflow models see the directive by default too (their descriptions are user-facing as well); the card's subagent switch can narrow it to the main agent only. Side conversations (`origin: side`) and rewinds (`origin: rewind`) are user-facing conversations, not delegated subagents, so the switch never withholds the directive from them. Two boundaries: (1) a forked subagent inherits the main agent's committed prefix, and the switch does not rewrite that history; (2) external providers with their own prompt (codex / claude-code / acp / sdk) and `minimal`'s sealed prompt never pass through the host `systemPrompt`, so the switch does not affect them.
+- Subagents / workflow models see the directive by default too (their descriptions are user-facing as well); the card's subagent switch can narrow it to the main agent only. Side conversations (`origin: side`) and rewinds (`origin: rewind`) are user-facing conversations, not delegated subagents, so the switch never withholds the directive from them. Two boundaries: (1) a forked subagent inherits the main agent's committed prefix, and the switch does not rewrite that history; (2) external providers with their own prompt (codex / claude-code / acp / sdk) and the sealed `minimal` / `chat` prompts never pass through the host `systemPrompt`, so the switch does not affect them.
 
 ## License
 

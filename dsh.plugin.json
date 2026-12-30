@@ -1,6 +1,6 @@
 {
   "id": "dsh-external/dsh-agent-lang",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "main": "./src/index.js",
   "description": "工具调用描述、模型思考、回复输出三通道语言控制:各通道跟随界面语言、强制指定 BCP 47 语言或关闭,默认仅工具描述跟随界面语言;通过一条全局 runtime-context 指示注入,不改任何 preset 或工具 schema。",
   "engines": {

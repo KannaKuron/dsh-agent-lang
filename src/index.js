@@ -16,12 +16,13 @@
  * audience wiring in apply()).
  *
  * COVERAGE: the context is registered on the HOST plane, so every agent preset
- * that does not seal its own prompt merges it — the built-ins standard / ptc /
- * cordis, user presets, and the presets materialized by companion plugins
+ * that does not seal its own prompt merges it — the built-in ptc (Agent Mode)
+ * and standard (Legacy mode), user presets (including an explicitly declared
+ * custom `cordis`), and the presets materialized by companion plugins
  * (dsh-ptc-cordis-preset's ptc-cordis, the gitbash variants from
- * dsh-gitbash-shell). `minimal` mounts a complete persona and suppresses runtime
- * context, so its prompt is sealed against every late contributor and no
- * prompt-level plugin reaches it; that is by design.
+ * dsh-gitbash-shell). `minimal` and `chat` mount a complete persona and
+ * suppress runtime context, so their prompt is sealed against every late
+ * contributor and no prompt-level plugin reaches them; that is by design.
  *
  * HOW the language is detected per channel (priority order, resolved at every
  * assembly):
